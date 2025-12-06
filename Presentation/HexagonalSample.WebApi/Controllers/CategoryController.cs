@@ -1,41 +1,54 @@
-﻿using HexagonalSample.Application.DtoClasses.Categories;
-using HexagonalSample.Application.PrimaryPorts.CategoryPorts;
+﻿using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+using HexagonalSample.Application.CQRS.Commands.CategoryCommands;
+using HexagonalSample.Application.CQRS.Queries.CategoryQueries;
+using HexagonalSample.Application.CQRS.Results.CategoryResults;
 
-namespace HexagonalSample.WebApi.Controllers
+namespace HexagonalSample.WebApi.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class CategoryController : ControllerBase
 {
-    //Dikkat ettiyseniz artık Composition Root normal şartlardaki gibi bu katmanda degildir...BUrası sadece bir Controller kütüphanesidir...Geliştirme bu alanda yapılacaktır...Middleware girişlerinden burasının haberi yoktur...Bu size Persistence'tan tamamen izole olmayı saglar..Ve geliştirirken kullanmamanız gereken , Encapsulation'i bozacak tiplerden uzak bir alan saglar...
+    private readonly IMediator _mediator;
 
-    [ApiController]
-    [Route("api/[controller]")]
-    
-    public class CategoryController : ControllerBase
+    public CategoryController(IMediator mediator)
     {
-        private readonly ICreateCategoryUseCase _createCategoryUseCase;
+        _mediator = mediator;
+    }
 
-        public CategoryController(ICreateCategoryUseCase createCategoryUseCase)
-        {
-            _createCategoryUseCase = createCategoryUseCase;
-        }
+    [HttpGet]
+    public async Task<IActionResult> GetCategories()
+    {
+        List<GetCategoriesQueryResult> result = await _mediator.Send(new GetCategoriesQuery());
+        return Ok(result);
+    }
 
-        public record CreateCategoryRequest(string Name,string Description);
+    [HttpGet("{id}")]
+    public async Task<IActionResult> GetCategory(int id)
+    {
+        GetCategoryByIdQueryResult result = await _mediator.Send(new GetCategoryByIdQuery(id));
+        return Ok(result);
+    }
 
-        [HttpPost]
-        public async Task<IActionResult> CreateCategory([FromBody] CreateCategoryRequest request)
-        {
-            CreateCategoryCommand command = new()
-            {
-                Name = request.Name,
-                Description = request.Description
-            };
+    [HttpPost]
+    public async Task<IActionResult> CreateCategory(CreateCategoryCommand command)
+    {
+        CreateCategoryCommandResult result = await _mediator.Send(command);
+        return Ok(result);
+    }
 
-            await _createCategoryUseCase.ExecuteAsync(command);
-            return Ok("Category created");
-        }
+    [HttpPut]
+    public async Task<IActionResult> UpdateCategory(UpdateCategoryCommand command)
+    {
+        UpdateCategoryCommandResult result = await _mediator.Send(command);
+        return Ok(result);
+    }
+
+    [HttpDelete("{id}")]
+    public async Task<IActionResult> DeleteCategory(int id)
+    {
+        RemoveCategoryCommandResult result = await _mediator.Send(new RemoveCategoryCommand(id));
+        return Ok(result);
     }
 }
